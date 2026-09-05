@@ -1,0 +1,14 @@
+{
+  "name": "delivery-tracker-widget",
+  "productName": "Delivery Tracker Widget",
+  "version": "1.0.0",
+  "description": "Widget de escritorio para Linux que trackea tus pedidos de delivery",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^44.0.0"
+  }
+}
