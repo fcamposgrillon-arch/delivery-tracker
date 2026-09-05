@@ -5,10 +5,50 @@
   "description": "Widget de escritorio para Linux que trackea tus pedidos de delivery",
   "main": "main.js",
   "private": true,
+  "author": "Facundo Campos <fcamposgrillon@gmail.com>",
+  "homepage": "https://github.com/fcamposgrillon-arch/delivery-tracker",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --linux deb"
   },
   "devDependencies": {
-    "electron": "^44.0.0"
+    "electron": "^44.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.fcamposgrillon.deliverytrackerwidget",
+    "productName": "Delivery Tracker Widget",
+    "publish": null,
+    "files": [
+      "main.js",
+      "preload.js",
+      "store.js",
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "linux": {
+      "target": ["deb"],
+      "category": "Utility",
+      "executableName": "delivery-tracker-widget",
+      "maintainer": "Facundo Campos <fcamposgrillon@gmail.com>",
+      "synopsis": "Widget de escritorio para trackear pedidos de delivery"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    }
   }
 }

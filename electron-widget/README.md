@@ -56,8 +56,27 @@ Por ahora reutiliza `assets/tray-icon.png` (el ícono de la PWA). Para uno
 propio, reemplazá ese archivo por un PNG cuadrado (idealmente 32x32 o más,
 Electron lo reescala a 22x22 para la bandeja).
 
-## Empaquetar como app instalable (opcional)
+## Instalar como app (.deb)
 
-Este proyecto corre con `npm start` en modo desarrollo. Si más adelante
-querés un `.AppImage` o `.deb` para no depender de `npm start`, se puede
-agregar `electron-builder` — avisame y lo sumo.
+Para no depender de `npm start`, podés generar un paquete `.deb` instalable
+con `electron-builder`:
+
+```bash
+cd electron-widget
+npm install
+npm run dist
+```
+
+Esto genera `electron-widget/dist/delivery-tracker-widget_1.0.0_amd64.deb`
+(no se versiona en git, se regenera localmente). Para instalarlo:
+
+```bash
+sudo apt install ./dist/delivery-tracker-widget_1.0.0_amd64.deb
+```
+
+Después queda disponible como cualquier app instalada: aparece en el menú
+de aplicaciones como "Delivery Tracker Widget" y se puede desinstalar con
+`sudo apt remove delivery-tracker-widget`. Sigue guardando sus datos en
+`~/.config/delivery-tracker-widget/orders.json`, y en GNOME sigue
+recomendándose la extensión AppIndicator para ver el ícono de bandeja
+(el propio `.deb` declara esa dependencia como recomendada).
