@@ -3,15 +3,41 @@ const { simpleParser } = require('mailparser');
 
 const PEDIDOYA_SENDER = 'confirmacion@pedidosya.com';
 
-function parsePedidoYaEmail(text) {
-  const restMatch = text.match(/^\s*(.+?)\s+comenzó a prepararlo\./m);
-  const restaurante = restMatch ? restMatch[1].trim() : null;
+function stripTags(html) {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-  const totalMatches = [...text.matchAll(/Total\s*\|\s*Gs\s*([\d.,]+)/g)];
+// PedidoYa's confirmation emails are HTML-only (no text/plain MIME part), so
+// `html` is the real-world path; `text` is kept as a fallback in case some
+// variant does ship a plain-text part.
+function parsePedidoYaEmail({ text, html }) {
+  let restaurante = null;
+  if (text) {
+    const m = text.match(/^\s*(.+?)\s+comenzó a prepararlo\./m);
+    if (m) restaurante = m[1].trim();
+  }
+  if (!restaurante && html) {
+    const pre = html.match(/<div class="pre-header">([\s\S]*?)<\/div>/);
+    const source = pre ? pre[1] : html;
+    const m = stripTags(source).match(/^(.+?)\s+comenzó a prepararlo\.?$/);
+    if (m) restaurante = m[1].trim();
+  }
+
   let costo = null;
-  if (totalMatches.length) {
-    const raw = totalMatches[totalMatches.length - 1][1];
-    costo = parseInt(raw.replace(/[.,]/g, ''), 10);
+  if (text) {
+    const totalMatches = [...text.matchAll(/Total\s*\|\s*Gs\s*([\d.,]+)/g)];
+    if (totalMatches.length) {
+      costo = parseInt(totalMatches[totalMatches.length - 1][1].replace(/[.,]/g, ''), 10);
+    }
+  }
+  if (costo === null && html) {
+    const m = html.match(/<span>\s*Total\s*<\/span>[\s\S]*?<span>\s*Gs\s*([\d.,]+)\s*<\/span>/i);
+    if (m) costo = parseInt(m[1].replace(/[.,]/g, ''), 10);
   }
 
   return { restaurante, costo };
@@ -46,8 +72,7 @@ async function fetchPedidoYaOrders({ email, appPassword }, { sinceDate, knownMes
         const subject = parsed.subject || '';
         if (!/confirmamos tu pedido/i.test(subject)) continue;
 
-        const text = parsed.text || '';
-        const { restaurante, costo } = parsePedidoYaEmail(text);
+        const { restaurante, costo } = parsePedidoYaEmail({ text: parsed.text || '', html: parsed.html || '' });
         if (!restaurante || !costo) continue;
 
         found.push({
