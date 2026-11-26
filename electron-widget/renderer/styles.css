@@ -1,11 +1,19 @@
+@font-face {
+  font-family: 'InterVariable';
+  src: url('fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --cream: #fdf8f1;
+  --cream: #fbf9f6;
   --paper: #ffffff;
   --ink: #3a332c;
   --ink-soft: #8a8178;
-  --line: #ece4d8;
+  --line: #ede7dd;
   --mint: #8fcfae;
   --mint-deep: #4f9e78;
   --mint-bg: #e6f5ec;
@@ -17,8 +25,8 @@
   --sky-bg: #eaf3fb;
 }
 
-html, body { height: 100%; font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; color: var(--ink); overflow: hidden; }
-body { background: transparent; }
+html, body { height: 100%; font-family: 'InterVariable', -apple-system, 'Segoe UI', system-ui, sans-serif; color: var(--ink); overflow: hidden; }
+body { background: transparent; font-feature-settings: 'cv11', 'ss01'; }
 
 .app {
   height: 100vh;
