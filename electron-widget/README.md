@@ -105,10 +105,16 @@ gnome-keyring, KWallet o el backend equivalente de tu escritorio).
 - Sincroniza automáticamente cada 10 minutos mientras el widget está
   abierto, y también al conectar y al tocar "Sincronizar ahora".
 - Los pedidos importados quedan marcados con la etiqueta "📧 auto" en la
-  lista y entran con estado "En camino" — el costo y restaurante se sacan
-  del mail, pero el estado real lo actualizás vos si hace falta.
-- No se duplican: cada mail se identifica por su ID único y solo se
+  lista. PedidoYa solo manda el mail de "empezó a prepararlo" (no uno de
+  "entregado"), así que el widget asume que un pedido ya se entregó
+  después de 3 horas y lo pasa solo a "Entregado" — podés corregirlo a
+  mano en cualquier momento si hace falta.
+- No se duplican: cada mail se identifica de forma estable y solo se
   importa una vez, incluso si lo volvés a sincronizar.
+- Si ya cargaste un pedido a mano (mismo restaurante, mismo costo, dentro
+  de una ventana de ±3 horas) y después llega el mail correspondiente, el
+  widget no crea un segundo pedido — solo vincula ese mail al que ya
+  tenías, sin pisar el estado o los datos que cargaste vos.
 - Si tu sistema no tiene gnome-keyring/KWallet disponible, el botón
   "Conectar" va a mostrar un error en vez de guardar la contraseña sin
   cifrar — instalá uno de los dos para usar esta función.

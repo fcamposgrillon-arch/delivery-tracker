@@ -53,6 +53,28 @@ function getImportedEmailIds() {
   return new Set(readAll().map((o) => o.emailMessageId).filter(Boolean));
 }
 
+function normalizeName(s) {
+  return String(s || '').toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+// Finds an existing order (manual or otherwise) that looks like it's the
+// same real-world order as the one a Gmail sync is about to import - same
+// restaurant name, same cost, placed within `windowMs` of each other - and
+// isn't linked to an email yet. Used to avoid creating a duplicate when the
+// user already logged the order by hand before the confirmation email synced.
+function findUnlinkedMatch(restaurante, costo, horaPedidoIso, windowMs) {
+  const target = normalizeName(restaurante);
+  const targetTime = new Date(horaPedidoIso).getTime();
+  return (
+    readAll().find((o) => {
+      if (o.emailMessageId) return false;
+      if (normalizeName(o.restaurante) !== target) return false;
+      if (Number(o.costo) !== Number(costo)) return false;
+      return Math.abs(new Date(o.horaPedido).getTime() - targetTime) <= windowMs;
+    }) || null
+  );
+}
+
 function update(id, patch) {
   const orders = readAll();
   const idx = orders.findIndex((o) => o.id === id);
@@ -71,4 +93,4 @@ function remove(id) {
   return true;
 }
 
-module.exports = { getAll, add, update, remove, getImportedEmailIds };
+module.exports = { getAll, add, update, remove, getImportedEmailIds, findUnlinkedMatch };

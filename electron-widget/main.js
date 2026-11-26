@@ -81,6 +81,11 @@ function getSinceDate(lastSyncAt) {
 // it's almost certainly arrived, treat it as delivered by default.
 const ASSUME_DELIVERED_AFTER_MS = 3 * 60 * 60 * 1000;
 
+// If a manually-logged order matches an incoming email this closely (same
+// restaurant + cost, placed within this window), treat it as the same
+// order instead of creating a duplicate.
+const MANUAL_MATCH_WINDOW_MS = 3 * 60 * 60 * 1000;
+
 function estadoForAge(horaPedido) {
   const age = Date.now() - new Date(horaPedido).getTime();
   return age > ASSUME_DELIVERED_AFTER_MS ? 'entregado' : 'en_camino';
@@ -106,7 +111,14 @@ async function syncGmail() {
       { email: creds.email, appPassword: creds.appPassword },
       { sinceDate, knownMessageIds }
     );
+    let importedCount = 0;
     found.forEach((o) => {
+      const existing = store.findUnlinkedMatch(o.restaurante, o.costo, o.horaPedido, MANUAL_MATCH_WINDOW_MS);
+      if (existing) {
+        // Already logged by hand - just link the email so it's never re-imported.
+        store.update(existing.id, { emailMessageId: o.messageId });
+        return;
+      }
       store.add({
         restaurante: o.restaurante,
         plataforma: 'PedidoYa',
@@ -116,11 +128,12 @@ async function syncGmail() {
         origen: 'gmail',
         emailMessageId: o.messageId,
       });
+      importedCount += 1;
     });
     reconcileGmailOrders();
     credentials.setLastSyncAt(new Date().toISOString());
-    if (win) win.webContents.send('gmail:synced', { imported: found.length });
-    return { ok: true, imported: found.length };
+    if (win) win.webContents.send('gmail:synced', { imported: importedCount });
+    return { ok: true, imported: importedCount };
   } catch (e) {
     console.error('Error sincronizando Gmail:', e);
     return { ok: false, error: e.message || String(e) };
