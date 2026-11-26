@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Delivery Tracker Widget</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <div class="titlebar">
+    <div class="title">🍙 <span class="mark">Delivery</span></div>
+    <button class="close-btn" id="closeBtn" title="Ocultar">✕</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="recent">Últimos 5</button>
+    <button class="tab-btn" data-tab="all">Todos los pedidos</button>
+  </div>
+
+  <div class="tab-content" id="tab-recent">
+    <div class="summary">
+      <div class="summary-box">
+        <div class="summary-val" id="totalGastado">₲ 0</div>
+        <div class="summary-lbl">Gastado total</div>
+      </div>
+      <div class="summary-box">
+        <div class="summary-val" id="totalPedidos">0</div>
+        <div class="summary-lbl">Pedidos</div>
+      </div>
+    </div>
+
+    <div class="order-list" id="recentList"></div>
+
+    <form class="add-form" id="addForm">
+      <div class="form-row">
+        <input type="text" id="restauranteInput" placeholder="Restaurante / local" maxlength="60" required>
+      </div>
+      <div class="form-row">
+        <select id="plataformaInput">
+          <option value="PedidoYa">PedidoYa</option>
+          <option value="Rappi">Rappi</option>
+          <option value="Uber Eats">Uber Eats</option>
+          <option value="Directo">Directo</option>
+          <option value="Otro">Otro</option>
+        </select>
+        <select id="estadoInput">
+          <option value="pendiente">Pendiente</option>
+          <option value="en_camino">En camino</option>
+          <option value="entregado">Entregado</option>
+          <option value="demorado">Demorado</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <input type="number" id="costoInput" placeholder="Costo ₲" min="0" required>
+        <button type="submit" class="btn-add">Agregar</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="tab-content hidden" id="tab-all">
+    <div class="filters">
+      <input type="text" id="searchInput" placeholder="Buscar restaurante…">
+      <select id="estadoFilter">
+        <option value="">Estado: todos</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="en_camino">En camino</option>
+        <option value="entregado">Entregado</option>
+        <option value="demorado">Demorado</option>
+        <option value="cancelado">Cancelado</option>
+      </select>
+    </div>
+    <div class="filters">
+      <select id="plataformaFilter">
+        <option value="">Plataforma: todas</option>
+        <option value="PedidoYa">PedidoYa</option>
+        <option value="Rappi">Rappi</option>
+        <option value="Uber Eats">Uber Eats</option>
+        <option value="Directo">Directo</option>
+        <option value="Otro">Otro</option>
+      </select>
+    </div>
+    <div class="order-list" id="allList"></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
