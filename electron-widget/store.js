@@ -40,11 +40,17 @@ function add(order) {
     horaPedido: order.horaPedido || new Date().toISOString(),
     horaEntrega: order.horaEntrega || null,
     notas: (order.notas || '').slice(0, 200),
+    origen: order.origen || 'manual',
+    emailMessageId: order.emailMessageId || null,
     ts: Date.now(),
   };
   orders.push(item);
   writeAll(orders);
   return item;
+}
+
+function getImportedEmailIds() {
+  return new Set(readAll().map((o) => o.emailMessageId).filter(Boolean));
 }
 
 function update(id, patch) {
@@ -65,4 +71,4 @@ function remove(id) {
   return true;
 }
 
-module.exports = { getAll, add, update, remove };
+module.exports = { getAll, add, update, remove, getImportedEmailIds };

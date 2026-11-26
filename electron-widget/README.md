@@ -44,12 +44,18 @@ npm install
 npm run dist
 ```
 
-Esto genera `electron-widget/dist/delivery-tracker-widget_1.0.0_amd64.deb`
-(no se versiona en git, se regenera localmente). Para instalarlo:
+Esto genera `electron-widget/dist/delivery-tracker-widget_<version>_amd64.deb`
+(no se versiona en git, se regenera localmente; el nombre exacto del archivo
+incluye la versión de `package.json`). Para instalarlo:
 
 ```bash
-sudo apt install ./dist/delivery-tracker-widget_1.0.0_amd64.deb
+sudo apt install ./dist/delivery-tracker-widget_<version>_amd64.deb
 ```
+
+> Si ya tenías una versión instalada y el `.deb` nuevo tiene el mismo número
+> de versión, `apt` puede no detectar cambios y no reinstalar nada. Subí el
+> campo `"version"` en `package.json` antes de generar un nuevo build, o
+> hacé `sudo apt remove -y delivery-tracker-widget` antes de reinstalar.
 
 Después queda disponible como cualquier app instalada: aparece en el menú
 de aplicaciones como "Delivery Tracker Widget" y se puede desinstalar con
@@ -67,13 +73,55 @@ de aplicaciones como "Delivery Tracker Widget" y se puede desinstalar con
   Eats, Directo, Otro), costo, horario del pedido, horario de entrega
   (se completa solo al marcar "Entregado") y estado (pendiente, en camino,
   entregado, demorado, cancelado).
+- **Pestaña "📧"**: conectá tu Gmail para que los pedidos de PedidoYa se
+  importen solos (ver abajo).
+
+## Importación automática desde Gmail (PedidoYa)
+
+El widget puede leer los mails de confirmación de PedidoYa
+(`confirmacion@pedidosya.com`, "✅ ¡Ya confirmamos tu pedido!") y cargar el
+restaurante y el costo automáticamente, sin tocar el formulario. Se conecta
+por IMAP con una **contraseña de aplicación** de Google — nunca con tu
+contraseña normal de la cuenta — y esa contraseña queda cifrada en disco
+con el gestor de llaves del sistema (`safeStorage` de Electron: usa
+gnome-keyring, KWallet o el backend equivalente de tu escritorio).
+
+### Configuración (una sola vez)
+
+1. Si todavía no tenés verificación en 2 pasos en tu cuenta de Google,
+   activala en <https://myaccount.google.com/signinoptions/two-step-verification>.
+2. Generá una contraseña de aplicación en
+   <https://myaccount.google.com/apppasswords> (elegí "Otra" como app y
+   ponele un nombre, ej. "Delivery Tracker"). Vas a ver un código de 16
+   caracteres — copialo, no se vuelve a mostrar.
+3. Confirmá que el acceso IMAP esté habilitado: en Gmail, ⚙️ → "Ver toda la
+   configuración" → pestaña "Reenvío y POP/IMAP" → "Habilitar IMAP"
+   (suele venir activado por defecto).
+4. En el widget, pestaña **📧**, pegá tu correo y la contraseña de 16
+   caracteres (no tu contraseña normal), y tocá "Conectar".
+
+### Qué hace después de conectado
+
+- Sincroniza automáticamente cada 10 minutos mientras el widget está
+  abierto, y también al conectar y al tocar "Sincronizar ahora".
+- Los pedidos importados quedan marcados con la etiqueta "📧 auto" en la
+  lista y entran con estado "En camino" — el costo y restaurante se sacan
+  del mail, pero el estado real lo actualizás vos si hace falta.
+- No se duplican: cada mail se identifica por su ID único y solo se
+  importa una vez, incluso si lo volvés a sincronizar.
+- Si tu sistema no tiene gnome-keyring/KWallet disponible, el botón
+  "Conectar" va a mostrar un error en vez de guardar la contraseña sin
+  cifrar — instalá uno de los dos para usar esta función.
+- Desde la misma pestaña podés "Desconectar" en cualquier momento, lo que
+  borra la contraseña guardada (no borra los pedidos ya importados).
 
 ## Datos
 
-Se guardan en un archivo JSON local, separado de la PWA:
+Se guardan en archivos JSON locales, separados de la PWA:
 
 ```
-~/.config/delivery-tracker-widget/orders.json
+~/.config/delivery-tracker-widget/orders.json             # pedidos
+~/.config/delivery-tracker-widget/gmail-credentials.json  # email + contraseña cifrada
 ```
 
 ## Personalizar el ícono de la bandeja

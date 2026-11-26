@@ -1,9 +1,13 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage } = require('electron');
 const path = require('path');
 const store = require('./store');
+const credentials = require('./credentials');
+const gmailSync = require('./gmail-sync');
 
 let tray = null;
 let win = null;
+let syncTimer = null;
+const AUTO_SYNC_INTERVAL_MS = 10 * 60 * 1000;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -60,6 +64,57 @@ function toggleWindow() {
   }
 }
 
+function getSinceDate(lastSyncAt) {
+  const d = new Date();
+  if (!lastSyncAt) {
+    d.setDate(d.getDate() - 30);
+  } else {
+    const last = new Date(lastSyncAt);
+    last.setDate(last.getDate() - 2);
+    return last;
+  }
+  return d;
+}
+
+async function syncGmail() {
+  const creds = credentials.load();
+  if (!creds) return { ok: false, error: 'No hay una cuenta de Gmail conectada.' };
+
+  const sinceDate = getSinceDate(creds.lastSyncAt);
+  const knownMessageIds = store.getImportedEmailIds();
+
+  try {
+    const found = await gmailSync.fetchPedidoYaOrders(
+      { email: creds.email, appPassword: creds.appPassword },
+      { sinceDate, knownMessageIds }
+    );
+    found.forEach((o) => {
+      store.add({
+        restaurante: o.restaurante,
+        plataforma: 'PedidoYa',
+        costo: o.costo,
+        estado: 'en_camino',
+        horaPedido: o.horaPedido,
+        origen: 'gmail',
+        emailMessageId: o.messageId,
+      });
+    });
+    credentials.setLastSyncAt(new Date().toISOString());
+    if (win) win.webContents.send('gmail:synced', { imported: found.length });
+    return { ok: true, imported: found.length };
+  } catch (e) {
+    console.error('Error sincronizando Gmail:', e);
+    return { ok: false, error: e.message || String(e) };
+  }
+}
+
+function startAutoSync() {
+  if (syncTimer) clearInterval(syncTimer);
+  syncTimer = setInterval(() => {
+    if (credentials.hasCredentials()) syncGmail();
+  }, AUTO_SYNC_INTERVAL_MS);
+}
+
 app.whenReady().then(() => {
   createWindow();
 
@@ -80,6 +135,11 @@ app.whenReady().then(() => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+
+  startAutoSync();
+  if (credentials.hasCredentials()) {
+    setTimeout(() => syncGmail(), 5000);
+  }
 });
 
 app.on('window-all-closed', (e) => {
@@ -93,3 +153,35 @@ ipcMain.handle('orders:delete', (_e, id) => store.remove(id));
 ipcMain.handle('widget:hide', () => {
   if (win) win.hide();
 });
+
+ipcMain.handle('gmail:getStatus', () => {
+  const creds = credentials.load();
+  return {
+    connected: !!creds,
+    email: creds ? creds.email : null,
+    lastSyncAt: creds ? creds.lastSyncAt : null,
+    encryptionAvailable: credentials.isEncryptionAvailable(),
+  };
+});
+
+ipcMain.handle('gmail:connect', async (_e, { email, appPassword }) => {
+  try {
+    await gmailSync.testConnection({ email, appPassword });
+  } catch (e) {
+    return { ok: false, error: 'No se pudo conectar: ' + (e.message || String(e)) };
+  }
+  try {
+    credentials.save(email, appPassword);
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+  const result = await syncGmail();
+  return { ok: true, imported: result.imported || 0 };
+});
+
+ipcMain.handle('gmail:disconnect', () => {
+  credentials.clear();
+  return { ok: true };
+});
+
+ipcMain.handle('gmail:syncNow', () => syncGmail());

@@ -14,7 +14,8 @@
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="recent">Últimos 5</button>
-    <button class="tab-btn" data-tab="all">Todos los pedidos</button>
+    <button class="tab-btn" data-tab="all">Todos</button>
+    <button class="tab-btn" data-tab="gmail">📧</button>
   </div>
 
   <div class="tab-content" id="tab-recent">
@@ -81,6 +82,41 @@
       </select>
     </div>
     <div class="order-list" id="allList"></div>
+  </div>
+
+  <div class="tab-content hidden" id="tab-gmail">
+    <div id="gmailDisconnected">
+      <div class="gmail-card">
+        <div class="gmail-title">📧 Conectar Gmail</div>
+        <div class="gmail-sub">Importa automáticamente tus pedidos de PedidoYa desde los mails de confirmación.</div>
+        <div class="form-row">
+          <input type="email" id="gmailEmailInput" placeholder="tu-correo@gmail.com">
+        </div>
+        <div class="form-row">
+          <input type="password" id="gmailPasswordInput" placeholder="Contraseña de aplicación">
+        </div>
+        <div class="form-row">
+          <button type="button" class="btn-add" id="gmailConnectBtn">Conectar</button>
+        </div>
+        <div class="gmail-help">¿Cómo saco una "contraseña de aplicación"? Activá verificación en 2 pasos en tu cuenta de Google y generala en myaccount.google.com/apppasswords</div>
+        <div class="gmail-msg" id="gmailConnectMsg"></div>
+      </div>
+    </div>
+
+    <div id="gmailConnected" class="hidden">
+      <div class="gmail-card">
+        <div class="gmail-title">📧 Gmail conectado</div>
+        <div class="gmail-sub" id="gmailAccountLabel"></div>
+        <div class="gmail-sub" id="gmailLastSync"></div>
+        <div class="form-row">
+          <button type="button" class="btn-add" id="gmailSyncBtn">Sincronizar ahora</button>
+        </div>
+        <div class="form-row">
+          <button type="button" class="btn-disconnect" id="gmailDisconnectBtn">Desconectar</button>
+        </div>
+        <div class="gmail-msg" id="gmailSyncMsg"></div>
+      </div>
+    </div>
   </div>
 </div>
 <script src="app.js"></script>

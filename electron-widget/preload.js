@@ -6,4 +6,9 @@ contextBridge.exposeInMainWorld('api', {
   updateOrder: (id, patch) => ipcRenderer.invoke('orders:update', id, patch),
   deleteOrder: (id) => ipcRenderer.invoke('orders:delete', id),
   hideWidget: () => ipcRenderer.invoke('widget:hide'),
+  gmailGetStatus: () => ipcRenderer.invoke('gmail:getStatus'),
+  gmailConnect: (email, appPassword) => ipcRenderer.invoke('gmail:connect', { email, appPassword }),
+  gmailDisconnect: () => ipcRenderer.invoke('gmail:disconnect'),
+  gmailSyncNow: () => ipcRenderer.invoke('gmail:syncNow'),
+  onGmailSynced: (callback) => ipcRenderer.on('gmail:synced', (_e, data) => callback(data)),
 });

@@ -25,6 +25,7 @@ function escapeHtml(s) {
 function orderCard(o, full) {
   const est = ESTADOS[o.estado] || ESTADOS.pendiente;
   const estBadge = `<span class="badge estado ${o.estado}">${est.label}</span>`;
+  const origenBadge = o.origen === 'gmail' ? '<span class="badge origen" title="Importado de Gmail">📧 auto</span>' : '';
   const actions = full
     ? `<div class="order-actions">
         <select class="estado-select" data-id="${o.id}">
@@ -41,6 +42,7 @@ function orderCard(o, full) {
     <div class="order-meta">
       <span class="badge plataforma">${escapeHtml(o.plataforma)}</span>
       ${estBadge}
+      ${origenBadge}
       <span class="order-time">${fmtTime(o.horaPedido)}</span>
     </div>
     ${actions}
@@ -127,4 +129,78 @@ document.getElementById('addForm').addEventListener('submit', async (e) => {
 
 document.getElementById('closeBtn').addEventListener('click', () => window.api.hideWidget());
 
+function fmtSyncTime(iso) {
+  if (!iso) return 'Todavía no sincronizó';
+  return 'Última sincronización: ' + fmtTime(iso);
+}
+
+async function renderGmailStatus() {
+  const status = await window.api.gmailGetStatus();
+  const disconnectedBox = document.getElementById('gmailDisconnected');
+  const connectedBox = document.getElementById('gmailConnected');
+  if (status.connected) {
+    disconnectedBox.classList.add('hidden');
+    connectedBox.classList.remove('hidden');
+    document.getElementById('gmailAccountLabel').textContent = status.email;
+    document.getElementById('gmailLastSync').textContent = fmtSyncTime(status.lastSyncAt);
+  } else {
+    disconnectedBox.classList.remove('hidden');
+    connectedBox.classList.add('hidden');
+  }
+  return status;
+}
+
+document.getElementById('gmailConnectBtn').addEventListener('click', async () => {
+  const email = document.getElementById('gmailEmailInput').value.trim();
+  const appPassword = document.getElementById('gmailPasswordInput').value.trim();
+  const msg = document.getElementById('gmailConnectMsg');
+  msg.className = 'gmail-msg';
+  msg.textContent = '';
+  if (!email || !appPassword) {
+    msg.className = 'gmail-msg err';
+    msg.textContent = 'Completá el correo y la contraseña de aplicación.';
+    return;
+  }
+  msg.textContent = 'Conectando…';
+  const result = await window.api.gmailConnect(email, appPassword);
+  if (result.ok) {
+    msg.className = 'gmail-msg ok';
+    msg.textContent = `Conectado. Se importaron ${result.imported} pedidos.`;
+    document.getElementById('gmailPasswordInput').value = '';
+    await renderGmailStatus();
+    await loadOrders();
+  } else {
+    msg.className = 'gmail-msg err';
+    msg.textContent = result.error || 'No se pudo conectar.';
+  }
+});
+
+document.getElementById('gmailSyncBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('gmailSyncMsg');
+  msg.className = 'gmail-msg';
+  msg.textContent = 'Sincronizando…';
+  const result = await window.api.gmailSyncNow();
+  if (result.ok) {
+    msg.className = 'gmail-msg ok';
+    msg.textContent = `Listo. Se importaron ${result.imported} pedidos nuevos.`;
+    await renderGmailStatus();
+    await loadOrders();
+  } else {
+    msg.className = 'gmail-msg err';
+    msg.textContent = result.error || 'No se pudo sincronizar.';
+  }
+});
+
+document.getElementById('gmailDisconnectBtn').addEventListener('click', async () => {
+  await window.api.gmailDisconnect();
+  document.getElementById('gmailSyncMsg').textContent = '';
+  await renderGmailStatus();
+});
+
+window.api.onGmailSynced(async () => {
+  await loadOrders();
+  await renderGmailStatus();
+});
+
 loadOrders();
+renderGmailStatus();
