@@ -66,8 +66,6 @@ async function fetchPedidoYaOrders({ email, appPassword }, { sinceDate, knownMes
         if (!msg || !msg.source) continue;
 
         const parsed = await simpleParser(msg.source);
-        const messageId = parsed.messageId || `uid-${uid}`;
-        if (knownMessageIds.has(messageId)) continue;
 
         const subject = parsed.subject || '';
         if (!/confirmamos tu pedido/i.test(subject)) continue;
@@ -75,12 +73,16 @@ async function fetchPedidoYaOrders({ email, appPassword }, { sinceDate, knownMes
         const { restaurante, costo } = parsePedidoYaEmail({ text: parsed.text || '', html: parsed.html || '' });
         if (!restaurante || !costo) continue;
 
-        found.push({
-          messageId,
-          restaurante,
-          costo,
-          horaPedido: (parsed.date || new Date()).toISOString(),
-        });
+        const horaPedido = (parsed.date || new Date()).toISOString();
+        // parsed.messageId (the RFC822 Message-ID header) is the real identity
+        // of the email, but it's not always present/stable through IMAP, so
+        // fall back to a deterministic key built from the parsed order data
+        // itself rather than the IMAP UID (which can shift between syncs).
+        const messageId = parsed.messageId || `content-${restaurante}-${costo}-${horaPedido}`;
+        if (knownMessageIds.has(messageId)) continue;
+        knownMessageIds.add(messageId);
+
+        found.push({ messageId, restaurante, costo, horaPedido });
       }
     } finally {
       lock.release();

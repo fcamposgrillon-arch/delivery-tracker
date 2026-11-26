@@ -76,6 +76,24 @@ function getSinceDate(lastSyncAt) {
   return d;
 }
 
+// PedidoYa's confirmation email only says "being prepared" - there's no
+// "delivered" email to parse - so once an imported order is old enough that
+// it's almost certainly arrived, treat it as delivered by default.
+const ASSUME_DELIVERED_AFTER_MS = 3 * 60 * 60 * 1000;
+
+function estadoForAge(horaPedido) {
+  const age = Date.now() - new Date(horaPedido).getTime();
+  return age > ASSUME_DELIVERED_AFTER_MS ? 'entregado' : 'en_camino';
+}
+
+function reconcileGmailOrders() {
+  store.getAll().forEach((o) => {
+    if (o.origen === 'gmail' && o.estado === 'en_camino' && estadoForAge(o.horaPedido) === 'entregado') {
+      store.update(o.id, { estado: 'entregado' });
+    }
+  });
+}
+
 async function syncGmail() {
   const creds = credentials.load();
   if (!creds) return { ok: false, error: 'No hay una cuenta de Gmail conectada.' };
@@ -93,12 +111,13 @@ async function syncGmail() {
         restaurante: o.restaurante,
         plataforma: 'PedidoYa',
         costo: o.costo,
-        estado: 'en_camino',
+        estado: estadoForAge(o.horaPedido),
         horaPedido: o.horaPedido,
         origen: 'gmail',
         emailMessageId: o.messageId,
       });
     });
+    reconcileGmailOrders();
     credentials.setLastSyncAt(new Date().toISOString());
     if (win) win.webContents.send('gmail:synced', { imported: found.length });
     return { ok: true, imported: found.length };
